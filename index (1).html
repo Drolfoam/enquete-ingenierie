@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Enquête : les femmes et les métiers d’ingénieur·e</title>
+<style>
+:root{--bg:#faf7f5;--card:#fff;--fg:#1f1a24;--muted:#6b6372;--line:#e4dde6;--acc:#7a3ff2;--accfg:#fff;--soft:#f0eaff;--err:#c0262d;--ok:#1d7a4d;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16121b;--card:#211b29;--fg:#f1ecf5;--muted:#a79fb0;--line:#3a3145;--acc:#a37bff;--accfg:#16121b;--soft:#2e2540;--err:#ff7b80;--ok:#5fd39a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#16121b;--card:#211b29;--fg:#f1ecf5;--muted:#a79fb0;--line:#3a3145;--acc:#a37bff;--accfg:#16121b;--soft:#2e2540;--err:#ff7b80;--ok:#5fd39a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.6rem;line-height:1.2;margin:8px 0 8px}
+.intro{color:var(--muted);margin:0 0 20px}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:0 0 16px}
+h2{font-size:1.1rem;margin:0 0 4px;color:var(--acc)}
+.hint{color:var(--muted);font-size:.9rem;margin:0 0 14px}
+fieldset.q{border:0;margin:0 0 18px;padding:10px;border-radius:12px}
+fieldset.q.missing{outline:2px solid var(--err)}
+fieldset.q.missing legend{color:var(--err)}
+legend{font-weight:600;padding:0 0 8px}
+.opts{display:grid;gap:8px}
+.opt,.pt{position:relative;display:block;cursor:pointer}
+.opt input,.pt input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.opt span{display:block;padding:10px 14px;border:1px solid var(--line);border-radius:12px}
+.scale{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.pt span{display:block;text-align:center;padding:10px 0;border:1px solid var(--line);border-radius:12px;font-weight:600}
+input:checked+span{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+textarea{width:100%;min-height:110px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);font:inherit;resize:vertical}
+button{width:100%;padding:14px;border:0;border-radius:14px;background:var(--acc);color:var(--accfg);font:inherit;font-weight:700;cursor:pointer}
+button:disabled{opacity:.6;cursor:default}
+#msg{min-height:1.4em;margin:10px 0 0;font-size:.95rem}
+#msg.err{color:var(--err)}
+#thanks{display:none;text-align:center;padding:32px 18px}
+#thanks h2{font-size:1.4rem;color:var(--ok)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Pourquoi les femmes quittent-elles plus souvent les métiers d’ingénieur·e ?</h1>
+  <p class="intro">Enquête réalisée dans le cadre d’un cours sur l’égalité filles-garçons. Durée : environ 3 minutes. <strong>Anonyme</strong> : aucun nom ni e-mail n’est demandé.</p>
+
+  <form id="form" onsubmit="return false">
+    <section>
+      <h2>1. Ton profil</h2>
+      <p class="hint">Pour pouvoir comparer les réponses.</p>
+      <div id="profil"></div>
+    </section>
+
+    <section>
+      <h2>2. Les causes possibles</h2>
+      <p class="hint">Selon toi, dans quelle mesure chaque élément explique-t-il que plus de femmes que d’hommes quittent ces métiers ? <strong>1 = pas du tout, 5 = tout à fait</strong></p>
+      <div id="likert"></div>
+    </section>
+
+    <section>
+      <h2>3. Expériences et solutions</h2>
+      <div id="exp"></div>
+      <fieldset class="q" data-name="temoignage">
+        <legend>Un témoignage ou une idée à ajouter ? (facultatif)</legend>
+        <textarea id="temoignage" maxlength="1000" placeholder="Écris ici si tu le souhaites…"></textarea>
+      </fieldset>
+    </section>
+
+    <button id="send" type="button">Envoyer mes réponses</button>
+    <p id="msg" role="status"></p>
+    <p class="hint">Toutes les questions sont obligatoires sauf les deux dernières.</p>
+  </form>
+
+  <section id="thanks">
+    <h2>Merci pour ta participation !</h2>
+    <p>Tes réponses ont bien été enregistrées.</p>
+  </section>
+</main>
+
+<script>
+// >>> À MODIFIER : colle ici l’adresse (URL) qui reçoit les réponses <<<
+// Le questionnaire envoie chaque réponse en POST, au format JSON, à cette adresse.
+const ENDPOINT="https://script.google.com/macros/s/AKfycbwjgQMCB7WQXtu9aaZ_ifiAMYdaSe0RozZwlMA-CW3VJRBLGcfmA2Np6K23ZxxmKqiVNw/exec";
+
+const PROFIL=[
+  ["genre","Tu es…",["Une femme","Un homme","Autre / non-binaire","Je préfère ne pas répondre"]],
+  ["statut","Quelle est ta situation ?",["Étudiant·e en école d’ingénieur·e","Ingénieur·e en poste","Ancien·ne ingénieur·e (reconverti·e)","Autre (hors de ce milieu)"]],
+  ["age","Ta tranche d’âge",["Moins de 20 ans","20–29 ans","30–44 ans","45 ans et plus"]]
+];
+const LIK=[
+  ["sexisme","Une ambiance de travail très masculine et du sexisme au quotidien"],
+  ["harcelement","Du harcèlement ou des comportements déplacés"],
+  ["conciliation","La difficulté à concilier carrière et vie de famille"],
+  ["maternite","Une maternité et un retour de congé pénalisants pour la carrière"],
+  ["plafond","Des écarts de salaire et de promotion (« plafond de verre »)"],
+  ["modeles","Le manque de modèles féminins et de femmes aux postes de direction"],
+  ["horaires","Des horaires et des déplacements contraignants"],
+  ["reconnaissance","Le manque de reconnaissance de leurs compétences"],
+  ["stereotypes","Les stéréotypes de genre qui commencent dès l’école"]
+];
+const EXP=[
+  ["vecu","As-tu déjà vécu ou observé une discrimination dans un milieu scientifique ou technique ?","radio",["Oui, je l’ai vécue","Oui, je l’ai observée","Non","Je ne sais pas"]],
+  ["aides","Qu’est-ce qui aiderait le plus à garder les femmes dans ces métiers ? (plusieurs choix possibles)","checkbox",["Horaires flexibles et télétravail","Mentorat et réseaux de femmes","Transparence sur les salaires","Tolérance zéro face au harcèlement","Congé parental mieux partagé","Plus de femmes à des postes de direction"]]
+];
+
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function inp(type,name,value){const i=document.createElement("input");i.type=type;i.name=name;i.value=value;return i}
+function group(host,name,title,type,opts){
+  const fs=el("fieldset","q");fs.dataset.name=name;
+  fs.appendChild(el("legend",null,title));
+  const w=el("div","opts");
+  opts.forEach(o=>{const l=el("label","opt");l.appendChild(inp(type,name,o));l.appendChild(el("span",null,o));w.appendChild(l)});
+  fs.appendChild(w);host.appendChild(fs);
+}
+PROFIL.forEach(([n,t,o])=>group(document.getElementById("profil"),n,t,"radio",o));
+LIK.forEach(([id,t])=>{
+  const fs=el("fieldset","q");fs.dataset.name="l_"+id;
+  fs.appendChild(el("legend",null,t));
+  const w=el("div","scale");
+  for(let i=1;i<=5;i++){const l=el("label","pt");l.appendChild(inp("radio","l_"+id,String(i)));l.appendChild(el("span",null,String(i)));w.appendChild(l)}
+  fs.appendChild(w);document.getElementById("likert").appendChild(fs);
+});
+EXP.forEach(([n,t,ty,o])=>group(document.getElementById("exp"),n,t,ty,o));
+
+const val=n=>{const c=document.querySelector('input[name="'+n+'"]:checked');return c?c.value:null};
+const msg=(t,err)=>{const m=document.getElementById("msg");m.textContent=t;m.className=err?"err":""};
+
+document.getElementById("send").addEventListener("click",async()=>{
+  const req=["genre","statut","age",...LIK.map(x=>"l_"+x[0]),"vecu"];
+  let first=null;
+  req.forEach(n=>{
+    const fs=document.querySelector('fieldset[data-name="'+n+'"]');
+    const ok=val(n)!==null;
+    fs.classList.toggle("missing",!ok);
+    if(!ok&&!first)first=fs;
+  });
+  if(first){msg("Merci de répondre aux questions entourées en rouge.",true);first.scrollIntoView({behavior:"smooth",block:"center"});return}
+
+  const btn=document.getElementById("send");
+  btn.disabled=true;msg("Envoi en cours…");
+  const likert={};LIK.forEach(([id])=>likert[id]=Number(val("l_"+id)));
+  const data={
+    ts:Date.now(),
+    genre:val("genre"),statut:val("statut"),age:val("age"),
+    likert,vecu:val("vecu"),
+    aides:[...document.querySelectorAll('input[name="aides"]:checked')].map(c=>c.value),
+    temoignage:document.getElementById("temoignage").value.trim().slice(0,1000)
+  };
+  try{
+    if(!ENDPOINT){throw new Error("ENDPOINT vide")}
+    const r=await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(data)});
+    if(!r.ok){throw new Error("HTTP "+r.status)}
+    document.getElementById("form").style.display="none";
+    document.getElementById("thanks").style.display="block";
+    window.scrollTo({top:0,behavior:"smooth"});
+  }catch(e){
+    btn.disabled=false;
+    console.error(e);
+    msg(ENDPOINT?"L’envoi n’a pas fonctionné. Réessaie dans un instant ou préviens la personne qui t’a donné le lien.":"Le site n’est pas encore relié à une adresse de réception : renseigne ENDPOINT dans le fichier.",true);
+  }
+});
+</script>
+</body>
+</html>

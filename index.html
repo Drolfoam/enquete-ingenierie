@@ -77,8 +77,7 @@ button:disabled{opacity:.6;cursor:default}
 </main>
 
 <script>
-// >>> À MODIFIER : colle ici l’adresse (URL) qui reçoit les réponses <<<
-// Le questionnaire envoie chaque réponse en POST, au format JSON, à cette adresse.
+// >>> À MODIFIER : colle ici ton adresse Formspree, par exemple "https://formspree.io/f/xxxxxxxx" <<<
 const ENDPOINT="https://formspree.io/f/mdezonpa";
 
 const PROFIL=[
@@ -147,15 +146,18 @@ document.getElementById("send").addEventListener("click",async()=>{
   };
   try{
     if(!ENDPOINT){throw new Error("ENDPOINT vide")}
-    const r=await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(data)});
-    if(!r.ok){throw new Error("HTTP "+r.status)}
+    const flat={genre:data.genre,statut:data.statut,age:data.age,vecu:data.vecu,
+      ...Object.fromEntries(Object.entries(data.likert).map(([k,v])=>["note_"+k,v])),
+      aides:data.aides.join(" | "),temoignage:data.temoignage};
+    const r=await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(flat)});
+    if(!r.ok){let t="";try{t=(await r.text()).slice(0,150)}catch(_){}throw new Error("HTTP "+r.status+" "+t)}
     document.getElementById("form").style.display="none";
     document.getElementById("thanks").style.display="block";
     window.scrollTo({top:0,behavior:"smooth"});
   }catch(e){
     btn.disabled=false;
     console.error(e);
-    msg(ENDPOINT?"L’envoi n’a pas fonctionné. Réessaie dans un instant ou préviens la personne qui t’a donné le lien.":"Le site n’est pas encore relié à une adresse de réception : renseigne ENDPOINT dans le fichier.",true);
+    msg(ENDPOINT?"L’envoi n’a pas fonctionné. Réessaie dans un instant ou préviens la personne qui t’a donné le lien. (Détail technique : "+e.message+")":"Le site n’est pas encore relié à une adresse de réception : renseigne ENDPOINT dans le fichier.",true);
   }
 });
 </script>
